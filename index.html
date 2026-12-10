@@ -1019,12 +1019,46 @@ function recommendationHTML(s,labels){
   return `<section class="report-block editorial recommendation"><h2>四、优先了解的人</h2><h3 class="match-title">${esc(title)}</h3><p>${esc(result.focus)}</p>${labelPoint(result.source==='general'?'从这里开始了解':'为什么给你这个方向',result.basis.join(''))}${labelPoint('可以留意的相处表现',result.behaviors.join(''))}${labelPoint('相处提醒',result.reminder)}<p class="coverage-note">这是一个相处方向，标签供参考，具体行为更值得一起确认。</p></section>`;
 }
 function compactDimensionDeck(s,labels){
+  // 专属“中庸/灵活”状态的文案
+  const FLEXIBLE_DATA = [
+    {name: '随和且有空间', summary: '你对回应的快慢没有极端的要求。不会因为几小时没回就心慌，也不喜欢被人随时查岗。在回应的节奏上，你偏向灵活、顺其自然。'},
+    {name: '信任且有边界', summary: '你不强求绝对的透明，也不喜欢对方把想法全藏起来。你倾向于“你愿意说我就听，你需要空间我也尊重”。除非有异常，你不太想深究细节。'},
+    {name: '能给也能收', summary: '你在冲突中既不害怕冷战，也不抗拒深度复盘。你懂得根据事情的严重程度来调整修复方式，不会过度放大问题，也不强求立刻和好。'},
+    {name: '心中有数', summary: '你不太依赖高频的口头夸奖来判断爱，也不太会被甜言蜜语冲昏头。你更看重“做出来”的行动，偶尔的真诚赞美会让你高兴，但不会因此产生过度压力。'},
+    {name: '有间亲密', summary: '太黏或太疏离，你都能大概接受。你不需要两个人像连体婴一样，也不太希望完全各过各的。最好是“有各自的圈子，也有共同的交集”。'},
+    {name: '稳中有温', summary: '你不喜欢大起大落的情绪风暴，但也不能接受对方永远像一块冰冷的石头。你能接受有情绪的波动，只要对方愿意正常沟通。'}
+  ];
+
   return `<section class="dimension-section"><h2>三、你的相处分寸</h2><p class="section-caption">六张卡片先看总结，具体情境按需展开</p><div class="dimension-deck" role="region" aria-label="六个互动维度" tabindex="0">${labels.dimensions.map(x=>{
-    const state=x.side?LABEL_COPY.d[x.i*4+['lack','excess','both','none'].indexOf(x.side)]:null;
-    const stateName=state?state.name.split('·')[1]:x.missing?'信息不足':'本次方向尚不明确';
-    const summary=x.side==='both'?`在“${END_NAMES[x.i][0]}”和“${END_NAMES[x.i][1]}”的情境中，你都较容易受到影响。两边的需要可以同时存在。`:x.side==='none'?'本次两端情境中的影响都较少。它仅描述这些回答，不说明你迟钝、压抑或没有需要。':x.side==='lack'?`“${END_NAMES[x.i][0]}”更值得你留意；另一端是否也会受影响，可以结合具体经历继续观察。`:x.side==='excess'?`“${END_NAMES[x.i][1]}”更值得你留意；另一端是否也会受影响，可以结合具体经历继续观察。`:x.missing?'部分触发题难以判断，先保留已有回答，不补成某一种状态。':'本次回答还没有清楚落入某一端或双端状态，可以先了解自己在具体情境中的不同感受。';
-    return `<article class="dimension-card editorial" data-card="${x.i}" ${x.i?'hidden':''} aria-label="${x.i+1} / 6：${DIM_NAMES[x.i]}"><span class="card-eyebrow">相处分寸 · 0${x.i+1}</span><h3 class="dimension-name">${DIM_NAMES[x.i]}</h3><span class="state-pill">${esc(stateName)}</span>${labelPoint('本次倾向',summary)}${labelPoint('可以怎样相处',DIM_PROMPTS[x.i])}<details class="report-details"><summary>展开偏好与具体情境</summary>${x.ends.map((end,j)=>`<section class="dimension-end"><h3 class="end-title">${END_NAMES[x.i][j]}</h3>${preferenceView(end.preference)}${triggerView(end.trigger)}</section>`).join('')}</details></article>`;
-  }).join('')}</div><div class="deck-controls"><button type="button" data-deck-step="-1" aria-label="上一个维度">←</button><span id="deckPosition" aria-live="polite">01 / 06</span><button type="button" data-deck-step="1" aria-label="下一个维度">→</button></div><p class="deck-hint">点击箭头，或左右滑动查看</p></section>`;
+    
+    // 判断是否属于“尚不明确/灵活态”
+    const isFlexible = !x.side || x.side === 'flexible';
+    let stateName, summary;
+
+    if (isFlexible) {
+      stateName = FLEXIBLE_DATA[x.i].name;
+      summary = FLEXIBLE_DATA[x.i].summary;
+    } else {
+      const state = LABEL_COPY.d[x.i*4 + ['lack','excess','both','none'].indexOf(x.side)];
+      stateName = state ? state.name.split('·')[1] : '灵活适应';
+      summary = x.side === 'both' ? `在“${END_NAMES[x.i][0]}”和“${END_NAMES[x.i][1]}”的情境中，你都较容易受到影响。两边的需要可以同时存在。` 
+              : x.side === 'none' ? '本次两端情境中的影响都较少。它仅描述这些回答，不说明你迟钝、压抑或没有需要。' 
+              : x.side === 'lack' ? `“${END_NAMES[x.i][0]}”更值得你留意；另一端是否也会受影响，可以结合具体经历继续观察。` 
+              : `“${END_NAMES[x.i][1]}”更值得你留意；另一端是否也会受影响，可以结合具体经历继续观察。`;
+    }
+
+    return `<article class="dimension-card editorial" data-card="${x.i}" ${x.i?'hidden':''} aria-label="${x.i+1} / 6：${DIM_NAMES[x.i]}">
+      <span class="card-eyebrow">相处分寸 · 0${x.i+1}</span>
+      <h3 class="dimension-name">${DIM_NAMES[x.i]}</h3>
+      <span class="state-pill">${esc(stateName)}</span>
+      ${labelPoint('本次倾向', summary)}
+      ${labelPoint('可以怎样相处', DIM_PROMPTS[x.i])}
+      <details class="report-details"><summary>展开偏好与具体情境</summary>
+      ${x.ends.map((end,j)=>`<section class="dimension-end"><h3 class="end-title">${END_NAMES[x.i][j]}</h3>${preferenceView(end.preference)}${triggerView(end.trigger)}</section>`).join('')}
+      </details></article>`;
+  }).join('')}</div>
+  <div class="deck-controls"><button type="button" data-deck-step="-1" aria-label="上一个维度">←</button><span id="deckPosition" aria-live="polite">01 / 06</span><button type="button" data-deck-step="1" aria-label="下一个维度">→</button></div>
+  <p class="deck-hint">点击箭头，或左右滑动查看</p></section>`;
 }
 function buildLabeledReport(s){
   const labels=resultLabels(s),p=LABEL_COPY.p[labels.prototypeIndex],r=LABEL_COPY.r[labels.reactionIndex];
